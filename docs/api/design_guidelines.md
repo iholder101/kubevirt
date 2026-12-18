@@ -451,26 +451,24 @@ depends directly on the state of another — must prioritize high-performance
 [marker](https://book.kubebuilder.io/reference/markers/crd-validation), which
 instructs Kubebuilder to generate the corresponding CEL [validation
 rules](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#validation-rules)
-in the CRD schema. Writing or extending imperative validating admission webhooks
-should be treated as a secondary fallback, reserved for validation logic CEL
-genuinely cannot express. It is worth warning that validating admission
-webhooks that base their decisions on external state are subject to a
-potential TOCTOU (time-of-check to time-of-use) race, and special attention is
-needed when using them.
+in the CRD schema. Because CRD validation rules apply unconditionally to every
+object and cannot inspect external state or be selectively scoped, CRD CEL must
+only encode invariants intrinsic to the API contract itself. Checks conditioned
+on cluster configuration (e.g., feature gates) or tied to a specific backend's
+limitations ([§1.1](#11-backend-agnosticism)) belong in a
+[`ValidatingAdmissionPolicy`](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)
+instead. Writing or extending imperative validating admission webhooks should be
+treated as a secondary fallback, reserved for validation logic CEL genuinely
+cannot express. It is worth warning that validating admission webhooks that base
+their decisions on external state are subject to a potential TOCTOU
+(time-of-check to time-of-use) race, and special attention is needed when using
+them.
 
 > **Note:** KubeVirt's existing validation logic lives predominantly in
 > imperative admission webhooks, which predate CEL and this requirement. These must not
 > be treated as a model for new validation work; new cross-field constraints
 > must use CEL. Search for `+kubebuilder:validation:XValidation` in
 > `staging/src/kubevirt.io/api/` to identify existing CEL adoption.
-
-CRD CEL rules apply to every object of the CRD and cannot be scoped to a subset
-of objects or disabled. They must therefore only encode constraints that hold
-regardless of the virtualization stack running the VM. Restrictions that stem
-from a specific implementation, such as libvirt/QEMU limitations or supported
-device models, belong in a `ValidatingAdmissionPolicy` instead. It is still
-CEL, but its binding can scope it, so it can be replaced for VMs running on a
-different virtualization stack.
 
 #### 4.2.2 CEL Examples
 
@@ -938,6 +936,7 @@ provides the complete set of sources consulted.
 | [Kubernetes Deprecation Policy](https://kubernetes.io/docs/reference/using-api/deprecation-policy/) | Minimum support lifespans by graduation track (alpha/beta/GA), co-existence and warning header requirements — §4.2.3 |
 | [Kubernetes API Concepts](https://kubernetes.io/docs/reference/using-api/api-concepts/) | Operational standards: server-side apply field ownership, pagination, dry-run — §1.2 |
 | [Kubernetes CRD Validation Rules](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#validation-rules) | CEL validation rule mechanics and CRD schema enforcement — §4.2 |
+| [Kubernetes Validating Admission Policy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/) | In-process CEL admission policies for configuration- or backend-dependent checks — §4.2.1 |
 | [Kubernetes CRD Status Subresource](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#status-subresource) | Structural enforcement of single-owner status writes — §6.6 |
 | [Server-Side Apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/) | Field ownership model for multi-actor reconciliation — §1.2 |
 | [Gateway API Design Guide](https://gateway-api.sigs.k8s.io/guides/api-design/) | Real-world CRD design patterns: conflict resolution, naming conventions (use plural nouns for array fields, singular verbs for action fields) — §6.7 |
